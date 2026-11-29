@@ -30,4 +30,31 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => el.remove(), 300);
         }, 5000);
     });
+
+    // Logout confirmation modal
+    const logoutModal = document.getElementById('logout-confirm-modal');
+    if (logoutModal) {
+        const openLogoutModal = () => logoutModal.classList.remove('hidden');
+        const closeLogoutModal = () => logoutModal.classList.add('hidden');
+
+        document.querySelectorAll('[data-open-logout-modal]').forEach((btn) => {
+            btn.addEventListener('click', openLogoutModal);
+        });
+
+        document.querySelectorAll('[data-close-logout-modal]').forEach((btn) => {
+            btn.addEventListener('click', closeLogoutModal);
+        });
+
+        logoutModal.addEventListener('click', (e) => {
+            if (e.target === logoutModal) {
+                closeLogoutModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !logoutModal.classList.contains('hidden')) {
+                closeLogoutModal();
+            }
+        });
+    }
 });

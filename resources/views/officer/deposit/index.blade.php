@@ -4,14 +4,20 @@
 
 @section('content')
 <div class="flex flex-col gap-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">POS Setor Sampah</h1>
             <p class="text-sm text-slate-600">Pilih nasabah, timbang multi-jenis sampah, dan konfirmasi setoran poin secara real-time.</p>
         </div>
-        <a href="{{ route('officer.redemptions.index') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-            Verifikasi Klaim Barang &rarr;
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="open-add-waste-modal"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-700 transition cursor-pointer">
+                + Jenis Sampah Baru
+            </button>
+            <a href="{{ route('officer.redemptions.index') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+                Verifikasi Klaim Barang &rarr;
+            </a>
+        </div>
     </div>
 
     <form id="pos-form" method="POST" action="{{ route('officer.deposit.store') }}" class="grid lg:grid-cols-3 gap-6 items-start">
@@ -71,7 +77,7 @@
 
             {{-- Step 2: Multi-Item Waste Rows --}}
             <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                         <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">2</span>
                         Input Item Sampah (Multi-Item)
@@ -82,7 +88,7 @@
                     </button>
                 </div>
 
-                <div id="items-container" class="flex flex-col gap-3"></div>
+                <div id="items-container" class="flex flex-col gap-3.5"></div>
 
                 <div class="mt-4 pt-4 border-t border-slate-100">
                     <label for="notes" class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Petugas (Opsional)</label>
@@ -121,7 +127,7 @@
 
             <button type="submit" id="submit-deposit-btn"
                 class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition cursor-pointer">
-                Konfirmasi & Simpan Setoran
+                Konfirmasi &amp; Simpan Setoran
             </button>
         </div>
     </form>
@@ -166,6 +172,72 @@
         @endif
     </div>
 </div>
+
+{{-- Quick Add Waste Type Modal --}}
+<div id="add-waste-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-extrabold text-slate-900">Tambah Jenis Sampah Baru</h3>
+                <p class="text-xs text-slate-500">Data baru akan langsung muncul di dropdown POS Setor Sampah.</p>
+            </div>
+            <button type="button" data-close-add-waste class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
+        <form method="POST" action="{{ route('officer.waste-types.store') }}" class="flex flex-col gap-3.5">
+            @csrf
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Jenis Sampah</label>
+                <input name="name" type="text" required placeholder="Misal: Besi Tua / Seng"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                    <select name="category" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->value }}">{{ $cat->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                    <select name="unit" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Poin / Satuan</label>
+                    <input name="points_per_unit" type="number" min="1" required placeholder="250"
+                        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-emerald-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi (Opsional)</label>
+                <input name="description" type="text" placeholder="Panduan pemilahan singkat..."
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 outline-none">
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input type="checkbox" name="is_recyclable" value="1" checked class="rounded text-emerald-600">
+                Termasuk sampah daur ulang
+            </label>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-close-add-waste class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                    Simpan Jenis Sampah
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -173,6 +245,20 @@
 document.addEventListener('DOMContentLoaded', () => {
     const wasteTypes = @json($wasteTypesJson);
 
+    // Quick Add Waste Modal
+    const addWasteModal = document.getElementById('add-waste-modal');
+    const openAddWasteBtn = document.getElementById('open-add-waste-modal');
+    if (addWasteModal && openAddWasteBtn) {
+        openAddWasteBtn.addEventListener('click', () => addWasteModal.classList.remove('hidden'));
+        addWasteModal.querySelectorAll('[data-close-add-waste]').forEach((btn) => {
+            btn.addEventListener('click', () => addWasteModal.classList.add('hidden'));
+        });
+        addWasteModal.addEventListener('click', (e) => {
+            if (e.target === addWasteModal) addWasteModal.classList.add('hidden');
+        });
+    }
+
+    // Customer Search & Selection
     const searchInput = document.getElementById('customer-search');
     const resultsContainer = document.getElementById('customer-results');
     const selectedUserIdInput = document.getElementById('selected-user-id');
@@ -233,7 +319,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             bindCustomerButtons();
 
-            // Auto-select if exact member_code scanned/entered
             const exact = list.find((c) => c.member_code.toLowerCase() === searchInput.value.trim().toLowerCase());
             if (exact) {
                 selectCustomer(exact);
@@ -241,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 200);
     });
 
-    // Dynamic Multi-Item Rows
+    // Dynamic Multi-Item Rows with Custom Searchable Dropdown
     const itemsContainer = document.getElementById('items-container');
     const addItemBtn = document.getElementById('add-item-btn');
     const summaryCount = document.getElementById('summary-count');
@@ -249,11 +334,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const summaryPoints = document.getElementById('summary-points');
     let rowIndex = 0;
 
-    function buildWasteOptions() {
-        return wasteTypes.map((w) =>
-            `<option value="${w.id}" data-rate="${w.points_per_unit}" data-unit="${w.unit}">[${w.category}] ${w.name} (${w.points_per_unit} pts/${w.unit})</option>`
-        ).join('');
+    function closeAllDropdowns(exceptPanel = null) {
+        document.querySelectorAll('[data-dropdown-panel]').forEach((panel) => {
+            if (panel !== exceptPanel) {
+                panel.classList.add('hidden');
+            }
+        });
     }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-custom-dropdown]')) {
+            closeAllDropdowns();
+        }
+    });
 
     function recalculateTotals() {
         const rows = itemsContainer.querySelectorAll('[data-item-row]');
@@ -261,17 +354,19 @@ document.addEventListener('DOMContentLoaded', () => {
         let totalPoints = 0;
 
         rows.forEach((row) => {
-            const select = row.querySelector('[data-waste-select]');
+            const hiddenInput = row.querySelector('[data-waste-id-input]');
             const qtyInput = row.querySelector('[data-qty-input]');
-            const condSelect = row.querySelector('[data-cond-select]');
+            const condInput = row.querySelector('[data-cond-input]');
             const unitLabel = row.querySelector('[data-unit-label]');
             const subtotalEl = row.querySelector('[data-subtotal-label]');
 
-            const option = select.options[select.selectedIndex];
-            const rate = parseFloat(option?.dataset.rate || '0');
-            const unit = option?.dataset.unit || 'kg';
+            const selectedWaste = wasteTypes.find((w) => String(w.id) === String(hiddenInput.value)) || wasteTypes[0];
+            if (!selectedWaste) return;
+
+            const rate = parseFloat(selectedWaste.points_per_unit || 0);
+            const unit = selectedWaste.unit || 'kg';
             const qty = Math.max(0, parseFloat(qtyInput.value || '0'));
-            const mult = parseFloat(condSelect.value || '1');
+            const mult = parseFloat(condInput.value || '1');
 
             const subtotal = Math.floor(qty * rate * mult);
 
@@ -290,40 +385,178 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function addRow() {
+        if (wasteTypes.length === 0) {
+            itemsContainer.innerHTML = '<p class="text-xs text-rose-600">Belum ada jenis sampah aktif. Klik "+ Jenis Sampah Baru" di atas.</p>';
+            return;
+        }
+
         const idx = rowIndex++;
+        const defaultWaste = wasteTypes[0];
+        let activeCategory = 'ALL';
+
         const row = document.createElement('div');
         row.setAttribute('data-item-row', 'true');
-        row.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end';
+        row.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col gap-3';
         row.innerHTML = `
-            <div class="sm:col-span-5">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Sampah</label>
-                <select name="items[${idx}][waste_type_id]" data-waste-select required
-                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 outline-none">
-                    ${buildWasteOptions()}
-                </select>
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                {{-- Custom Waste Picker --}}
+                <div class="flex-1 relative" data-custom-dropdown>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis Sampah</label>
+                    <input type="hidden" name="items[${idx}][waste_type_id]" data-waste-id-input value="${defaultWaste.id}">
+                    <button type="button" data-dropdown-trigger
+                        class="w-full text-left rounded-xl border border-slate-300 bg-white hover:border-emerald-500 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xs transition cursor-pointer">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span data-selected-badge class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${defaultWaste.badge_classes}">${defaultWaste.category}</span>
+                            <span data-selected-name class="text-sm font-bold text-slate-900 truncate">${defaultWaste.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span data-selected-rate class="text-xs font-extrabold text-amber-600">${Number(defaultWaste.points_per_unit).toLocaleString('id-ID')} pts/${defaultWaste.unit}</span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                    </button>
+
+                    {{-- Custom Dropdown Panel --}}
+                    <div data-dropdown-panel class="hidden absolute left-0 right-0 mt-2 z-40 rounded-2xl bg-white border border-slate-200 shadow-xl p-3 flex flex-col gap-2.5">
+                        <input type="text" data-dropdown-search placeholder="Cari jenis sampah (plastik, kardus, jelantah)..."
+                            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:border-emerald-500 outline-none">
+                        <div data-category-tabs class="flex flex-wrap gap-1.5">
+                            <button type="button" data-cat-tab="ALL" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white cursor-pointer">Semua</button>
+                            <button type="button" data-cat-tab="ORGANIK" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Organik</button>
+                            <button type="button" data-cat-tab="ANORGANIK" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Anorganik</button>
+                            <button type="button" data-cat-tab="DAUR_ULANG" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Daur Ulang</button>
+                            <button type="button" data-cat-tab="KHUSUS_B3" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Khusus / B3</button>
+                        </div>
+                        <div data-dropdown-list class="max-h-56 overflow-y-auto flex flex-col gap-1 pr-0.5"></div>
+                    </div>
+                </div>
+
+                {{-- Quantity Input --}}
+                <div class="w-full sm:w-32">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jumlah (<span data-unit-label>${defaultWaste.unit}</span>)</label>
+                    <input name="items[${idx}][quantity]" data-qty-input type="number" step="0.01" min="0.01" value="1.00" required
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                </div>
             </div>
-            <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah (<span data-unit-label>kg</span>)</label>
-                <input name="items[${idx}][quantity]" data-qty-input type="number" step="0.01" min="0.01" value="1.00" required
-                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold focus:border-emerald-500 outline-none">
-            </div>
-            <div class="sm:col-span-3">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi</label>
-                <select name="items[${idx}][quality_multiplier]" data-cond-select required
-                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-500 outline-none">
-                    <option value="1.00">Bersih & Terpilah (100%)</option>
-                    <option value="0.75">Tercampur / Basah (75%)</option>
-                </select>
-            </div>
-            <div class="sm:col-span-2 flex items-center justify-between sm:flex-col sm:items-end gap-1">
-                <span data-subtotal-label class="text-sm font-extrabold text-emerald-700">+0 Poin</span>
-                <button type="button" data-remove-row class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">Hapus</button>
+
+            {{-- Bottom Row: Condition Segmented Toggle + Subtotal + Remove --}}
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+                <div class="flex items-center gap-1.5">
+                    <input type="hidden" name="items[${idx}][quality_multiplier]" data-cond-input value="1.00">
+                    <button type="button" data-cond-btn="1.00"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer">
+                        &#10003; Bersih &amp; Terpilah (100%)
+                    </button>
+                    <button type="button" data-cond-btn="0.75"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                        Tercampur / Basah (75%)
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3 ml-auto">
+                    <span data-subtotal-label class="text-sm font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl">+0 Poin</span>
+                    <button type="button" data-remove-row class="text-xs font-bold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer">
+                        Hapus
+                    </button>
+                </div>
             </div>
         `;
 
-        row.querySelector('[data-waste-select]').addEventListener('change', recalculateTotals);
+        const hiddenWasteInput = row.querySelector('[data-waste-id-input]');
+        const triggerBtn = row.querySelector('[data-dropdown-trigger]');
+        const panel = row.querySelector('[data-dropdown-panel]');
+        const searchBox = row.querySelector('[data-dropdown-search]');
+        const listEl = row.querySelector('[data-dropdown-list]');
+        const selectedBadge = row.querySelector('[data-selected-badge]');
+        const selectedNameEl = row.querySelector('[data-selected-name]');
+        const selectedRateEl = row.querySelector('[data-selected-rate]');
+
+        function renderOptions() {
+            const term = searchBox.value.trim().toLowerCase();
+            const currentId = String(hiddenWasteInput.value);
+
+            const filtered = wasteTypes.filter((w) => {
+                const matchCat = activeCategory === 'ALL' || w.category_value === activeCategory;
+                const matchText = term === '' || w.name.toLowerCase().includes(term) || w.category.toLowerCase().includes(term);
+                return matchCat && matchText;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Jenis sampah tidak ditemukan.</p>';
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((w) => {
+                const isSelected = String(w.id) === currentId;
+                return `
+                    <button type="button" data-option-id="${w.id}"
+                        class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition cursor-pointer ${isSelected ? 'bg-emerald-50 border border-emerald-300' : 'hover:bg-slate-50 border border-transparent'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${w.badge_classes}">${w.category}</span>
+                            <span class="text-xs font-bold text-slate-900 truncate">${w.name}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-amber-600 shrink-0">${Number(w.points_per_unit).toLocaleString('id-ID')} pts/${w.unit}</span>
+                    </button>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('[data-option-id]').forEach((optBtn) => {
+                optBtn.addEventListener('click', () => {
+                    const chosen = wasteTypes.find((w) => String(w.id) === String(optBtn.dataset.optionId));
+                    if (!chosen) return;
+                    hiddenWasteInput.value = chosen.id;
+                    selectedBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${chosen.badge_classes}`;
+                    selectedBadge.textContent = chosen.category;
+                    selectedNameEl.textContent = chosen.name;
+                    selectedRateEl.textContent = `${Number(chosen.points_per_unit).toLocaleString('id-ID')} pts/${chosen.unit}`;
+                    panel.classList.add('hidden');
+                    recalculateTotals();
+                });
+            });
+        }
+
+        triggerBtn.addEventListener('click', () => {
+            const wasHidden = panel.classList.contains('hidden');
+            closeAllDropdowns(panel);
+            if (wasHidden) {
+                panel.classList.remove('hidden');
+                renderOptions();
+                searchBox.focus();
+            } else {
+                panel.classList.add('hidden');
+            }
+        });
+
+        searchBox.addEventListener('input', renderOptions);
+
+        row.querySelectorAll('[data-cat-tab]').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+                activeCategory = tabBtn.dataset.catTab;
+                row.querySelectorAll('[data-cat-tab]').forEach((t) => {
+                    const active = t.dataset.catTab === activeCategory;
+                    t.className = active
+                        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white cursor-pointer'
+                        : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+                });
+                renderOptions();
+            });
+        });
+
+        // Condition segmented toggle
+        const condInput = row.querySelector('[data-cond-input]');
+        row.querySelectorAll('[data-cond-btn]').forEach((condBtn) => {
+            condBtn.addEventListener('click', () => {
+                condInput.value = condBtn.dataset.condBtn;
+                row.querySelectorAll('[data-cond-btn]').forEach((b) => {
+                    const active = b.dataset.condBtn === condInput.value;
+                    b.className = active
+                        ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer'
+                        : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                });
+                recalculateTotals();
+            });
+        });
+
         row.querySelector('[data-qty-input]').addEventListener('input', recalculateTotals);
-        row.querySelector('[data-cond-select]').addEventListener('change', recalculateTotals);
         row.querySelector('[data-remove-row]').addEventListener('click', () => {
             if (itemsContainer.querySelectorAll('[data-item-row]').length > 1) {
                 row.remove();

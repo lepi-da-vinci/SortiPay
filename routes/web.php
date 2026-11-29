@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Customer\PortalController;
 use App\Http\Controllers\Officer\DepositController;
 use App\Http\Controllers\Officer\RedemptionVerificationController;
+use App\Http\Controllers\Officer\WasteTypeController as OfficerWasteTypeController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,9 @@ Route::middleware(['auth', 'role:OFFICER,ADMIN'])->prefix('officer')->name('offi
     Route::get('/redemptions', [RedemptionVerificationController::class, 'index'])->name('redemptions.index');
     Route::post('/redemptions/{redemption}/complete', [RedemptionVerificationController::class, 'complete'])->name('redemptions.complete');
     Route::post('/redemptions/{redemption}/cancel', [RedemptionVerificationController::class, 'cancel'])->name('redemptions.cancel');
+
+    Route::get('/waste-types', [OfficerWasteTypeController::class, 'index'])->name('waste-types.index');
+    Route::post('/waste-types', [OfficerWasteTypeController::class, 'store'])->name('waste-types.store');
 });
 
 // Admin Panel

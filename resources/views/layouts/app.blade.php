@@ -50,6 +50,10 @@
                             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             Verifikasi Klaim
                         </a>
+                        <a href="{{ route('officer.waste-types.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition {{ request()->routeIs('officer.waste-types.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+                            Data Jenis Sampah
+                        </a>
                     @elseif ($user->isAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -97,12 +101,9 @@
                         <a href="{{ route('account.edit') }}" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-center transition {{ request()->routeIs('account.*') ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700' }}">
                             Detail &amp; Pengaturan Akun
                         </a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer">
-                                Keluar Akun
-                            </button>
-                        </form>
+                        <button type="button" data-open-logout-modal class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer">
+                            Keluar Akun
+                        </button>
                     </div>
                 </div>
             </aside>
@@ -119,10 +120,7 @@
                             </span>
                         @endif
                         <a href="{{ route('account.edit') }}" class="text-xs font-semibold text-slate-600 hover:text-emerald-700 px-2 py-1">Akun</a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2 py-1 cursor-pointer">Keluar</button>
-                        </form>
+                        <button type="button" data-open-logout-modal class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2 py-1 cursor-pointer">Keluar</button>
                     </div>
                 </header>
 
@@ -180,10 +178,13 @@
                             </a>
                         @elseif ($user->isOfficer())
                             <a href="{{ route('officer.deposit.index') }}" class="flex flex-col items-center gap-1 text-xs font-semibold {{ request()->routeIs('officer.deposit.*') ? 'text-emerald-600' : 'text-slate-500' }}">
-                                POS Setor Sampah
+                                POS Setor
                             </a>
                             <a href="{{ route('officer.redemptions.index') }}" class="flex flex-col items-center gap-1 text-xs font-semibold {{ request()->routeIs('officer.redemptions.*') ? 'text-emerald-600' : 'text-slate-500' }}">
-                                Verifikasi Klaim
+                                Verifikasi
+                            </a>
+                            <a href="{{ route('officer.waste-types.index') }}" class="flex flex-col items-center gap-1 text-xs font-semibold {{ request()->routeIs('officer.waste-types.*') ? 'text-emerald-600' : 'text-slate-500' }}">
+                                Jenis Sampah
                             </a>
                         @elseif ($user->isAdmin())
                             <a href="{{ route('admin.dashboard') }}" class="text-[11px] font-semibold {{ request()->routeIs('admin.dashboard') ? 'text-emerald-600' : 'text-slate-500' }}">Analitik</a>
@@ -194,6 +195,36 @@
                         @endif
                     </div>
                 </nav>
+            </div>
+        </div>
+
+        {{-- Logout Confirmation Modal --}}
+        <div id="logout-confirm-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+            <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 flex flex-col gap-5">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Keluar dari Akun?</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            Apakah Anda yakin ingin keluar dari akun <strong>{{ $user->name }}</strong>? Anda perlu masuk kembali untuk melanjutkan transaksi.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2.5">
+                    <button type="button" data-close-logout-modal class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+                        Batal
+                    </button>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                            Ya, Keluar Akun
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     @else

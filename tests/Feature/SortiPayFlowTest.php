@@ -241,6 +241,7 @@ class SortiPayFlowTest extends TestCase
 
         $this->actingAs($officer)->get(route('officer.deposit.index'))->assertOk();
         $this->actingAs($officer)->get(route('officer.redemptions.index'))->assertOk();
+        $this->actingAs($officer)->get(route('officer.waste-types.index'))->assertOk();
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
         $this->actingAs($admin)->get(route('admin.waste-types.index'))->assertOk();
@@ -287,5 +288,27 @@ class SortiPayFlowTest extends TestCase
             'email' => $admin->email,
             'password' => 'password',
         ])->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_officer_can_add_new_waste_type(): void
+    {
+        $officer = User::factory()->officer()->create();
+
+        $this->actingAs($officer)
+            ->post(route('officer.waste-types.store'), [
+                'name' => 'Besi Tua / Seng',
+                'category' => WasteCategory::Anorganik->value,
+                'unit' => WasteUnit::Kg->value,
+                'points_per_unit' => 450,
+                'is_recyclable' => true,
+                'description' => 'Besi bekas rumah tangga bebas karat berat.',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('waste_types', [
+            'name' => 'Besi Tua / Seng',
+            'points_per_unit' => 450,
+            'is_active' => true,
+        ]);
     }
 }

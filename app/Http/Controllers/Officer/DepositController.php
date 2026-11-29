@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Officer;
 
 use App\Enums\UserRole;
+use App\Enums\WasteCategory;
+use App\Enums\WasteUnit;
 use App\Http\Controllers\Controller;
 use App\Models\DepositTransaction;
 use App\Models\User;
@@ -43,6 +45,8 @@ class DepositController extends Controller
             'id' => $w->id,
             'name' => $w->name,
             'category' => $w->category->label(),
+            'category_value' => $w->category->value,
+            'badge_classes' => $w->category->badgeClasses(),
             'unit' => $w->unit->value,
             'points_per_unit' => $w->points_per_unit,
         ])->values()->all();
@@ -50,6 +54,8 @@ class DepositController extends Controller
         return view('officer.deposit.index', [
             'wasteTypes' => $wasteTypes,
             'wasteTypesJson' => $wasteTypesJson,
+            'categories' => WasteCategory::cases(),
+            'units' => WasteUnit::cases(),
             'customers' => $customers,
             'recentDeposits' => $recentDeposits,
         ]);
