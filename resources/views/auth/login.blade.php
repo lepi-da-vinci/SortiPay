@@ -90,9 +90,9 @@
             <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 text-xs text-slate-600">
                 <p class="font-bold text-slate-800 mb-1.5">Akun Demo (Kata sandi: <code class="px-1.5 py-0.5 rounded bg-white border text-slate-900">password</code>)</p>
                 <div class="grid grid-cols-1 gap-1 font-mono text-[11px]">
-                    <div class="flex justify-between"><span>Admin:</span><span class="text-slate-900">admin@sortipay.id</span></div>
-                    <div class="flex justify-between"><span>Petugas:</span><span class="text-slate-900">petugas@sortipay.id</span></div>
-                    <div class="flex justify-between"><span>Nasabah:</span><span class="text-slate-900">siti@sortipay.id</span></div>
+                    <div class="flex justify-between"><span>Admin (Muhamad Reza Fahlei):</span><span class="text-slate-900">admin@sortipay.id</span></div>
+                    <div class="flex justify-between"><span>Petugas (Zharazelsia Elsandy):</span><span class="text-slate-900">petugas@sortipay.id</span></div>
+                    <div class="flex justify-between"><span>Nasabah (Angga Saputra):</span><span class="text-slate-900">angga@sortipay.id</span></div>
                 </div>
             </div>
         </div>

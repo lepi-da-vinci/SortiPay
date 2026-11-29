@@ -35,11 +35,12 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->forget('url.intended');
 
         /** @var User $user */
         $user = Auth::user();
 
-        return redirect()->intended(route($user->role->dashboardRoute()));
+        return redirect()->route($user->role->dashboardRoute());
     }
 
     public function showRegister(): View

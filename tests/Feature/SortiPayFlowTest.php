@@ -271,4 +271,21 @@ class SortiPayFlowTest extends TestCase
         $this->assertSame('081900001111', $customer->phone);
         $this->assertSame('Jl. Baru No. 99', $customer->address);
     }
+
+    public function test_admin_login_ignores_stale_customer_intended_url(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@sortipay.id',
+            'password' => Hash::make('password'),
+        ]);
+
+        // Guest visits customer-only /dashboard -> Laravel saves url.intended = /dashboard
+        $this->get(route('customer.dashboard'))->assertRedirect(route('login'));
+
+        // Admin logs in -> must go straight to /admin, NOT 403 on /dashboard
+        $this->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])->assertRedirect(route('admin.dashboard'));
+    }
 }

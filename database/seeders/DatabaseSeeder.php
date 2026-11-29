@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::query()->create([
             'member_code' => 'SRT-2026-0001',
-            'name' => 'Raka Pratama (Admin)',
+            'name' => 'Muhamad Reza Fahlei',
             'email' => 'admin@sortipay.id',
             'phone' => '081100000001',
             'address' => 'Kantor Pusat Bank Sampah SortiPay, Jl. Hijau Lestari No. 1',
@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
 
         $officer = User::query()->create([
             'member_code' => 'SRT-2026-0002',
-            'name' => 'Budi Santoso (Petugas)',
+            'name' => 'Zharazelsia Elsandy',
             'email' => 'petugas@sortipay.id',
             'phone' => '081200000002',
             'address' => 'Posko SortiPay RW 05, Kelurahan Sukamaju',
@@ -45,8 +45,8 @@ class DatabaseSeeder extends Seeder
 
         $nasabah1 = User::query()->create([
             'member_code' => 'SRT-2026-0003',
-            'name' => 'Siti Aminah',
-            'email' => 'siti@sortipay.id',
+            'name' => 'Angga Saputra',
+            'email' => 'angga@sortipay.id',
             'phone' => '081311112222',
             'address' => 'Jl. Melati No. 14, RT 02 / RW 05',
             'role' => UserRole::User,
@@ -57,8 +57,8 @@ class DatabaseSeeder extends Seeder
 
         $nasabah2 = User::query()->create([
             'member_code' => 'SRT-2026-0004',
-            'name' => 'Andi Wijaya',
-            'email' => 'andi@sortipay.id',
+            'name' => 'Dwi Cahaya Medika',
+            'email' => 'dwi@sortipay.id',
             'phone' => '081333334444',
             'address' => 'Jl. Kenanga No. 8, RT 04 / RW 05',
             'role' => UserRole::User,
@@ -69,8 +69,8 @@ class DatabaseSeeder extends Seeder
 
         $nasabah3 = User::query()->create([
             'member_code' => 'SRT-2026-0005',
-            'name' => 'Dewi Lestari',
-            'email' => 'dewi@sortipay.id',
+            'name' => 'Reva Divayandri',
+            'email' => 'reva@sortipay.id',
             'phone' => '081355556666',
             'address' => 'Jl. Flamboyan No. 21, RT 01 / RW 03',
             'role' => UserRole::User,

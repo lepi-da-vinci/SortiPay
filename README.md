@@ -52,10 +52,10 @@ Buka browser dan akses: **http://127.0.0.1:8000**
 
 ## Akun Demo (Kata Sandi Semua Akun: `password`)
 
-| Role | Email | Member Code |
-| :--- | :--- | :--- |
-| **Admin** | `admin@sortipay.id` | `SRT-2026-0001` |
-| **Petugas Posko** | `petugas@sortipay.id` | `SRT-2026-0002` |
-| **Nasabah** | `siti@sortipay.id` | `SRT-2026-0003` |
-| **Nasabah** | `andi@sortipay.id` | `SRT-2026-0004` |
-| **Nasabah** | `dewi@sortipay.id` | `SRT-2026-0005` |
+| Role | Nama | Email | Member Code |
+| :--- | :--- | :--- | :--- |
+| **Admin** | Muhamad Reza Fahlei | `admin@sortipay.id` | `SRT-2026-0001` |
+| **Petugas Posko** | Zharazelsia Elsandy | `petugas@sortipay.id` | `SRT-2026-0002` |
+| **Nasabah** | Angga Saputra | `angga@sortipay.id` | `SRT-2026-0003` |
+| **Nasabah** | Dwi Cahaya Medika | `dwi@sortipay.id` | `SRT-2026-0004` |
+| **Nasabah** | Reva Divayandri | `reva@sortipay.id` | `SRT-2026-0005` |
