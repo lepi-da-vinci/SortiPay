@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::query()->create([
             'member_code' => 'SRT-2026-0001',
-            'name' => 'Muhamad Reza Fahlei',
+            'name' => 'Angga Saputra',
             'email' => 'admin@sortipay.id',
             'phone' => '081100000001',
             'address' => 'Kantor Pusat Bank Sampah SortiPay, Jl. Hijau Lestari No. 1',
@@ -45,8 +45,8 @@ class DatabaseSeeder extends Seeder
 
         $nasabah1 = User::query()->create([
             'member_code' => 'SRT-2026-0003',
-            'name' => 'Angga Saputra',
-            'email' => 'angga@sortipay.id',
+            'name' => 'Muhamad Reza Fahlei',
+            'email' => 'reza@sortipay.id',
             'phone' => '081311112222',
             'address' => 'Jl. Melati No. 14, RT 02 / RW 05',
             'role' => UserRole::User,
