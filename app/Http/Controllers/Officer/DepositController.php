@@ -97,13 +97,15 @@ class DepositController extends Controller
                 Rule::exists('waste_types', 'id')->where('is_active', true),
             ],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:10000'],
-            'items.*.quality_multiplier' => ['required', 'numeric', Rule::in([1, 1.0, '1', '1.00', 0.75, '0.75'])],
+            'items.*.quality_multiplier' => ['required', 'numeric', 'min:0.01', 'max:1'],
         ], [
             'user_id.required' => 'Pilih nasabah terlebih dahulu.',
             'user_id.exists' => 'Nasabah tidak ditemukan.',
             'items.required' => 'Minimal tambahkan satu item sampah.',
             'items.*.waste_type_id.required' => 'Jenis sampah wajib dipilih.',
             'items.*.quantity.gt' => 'Berat/kuantitas sampah harus lebih dari 0.',
+            'items.*.quality_multiplier.min' => 'Persentase kualitas sampah minimal 1%.',
+            'items.*.quality_multiplier.max' => 'Persentase kualitas sampah maksimal 100%.',
         ]);
 
         $customer = User::query()->findOrFail($validated['user_id']);

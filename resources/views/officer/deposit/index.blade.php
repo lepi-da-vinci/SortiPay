@@ -195,7 +195,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
-                    <select name="category" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                    <select name="category" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
                         @foreach ($categories as $cat)
                             <option value="{{ $cat->value }}">{{ $cat->label() }}</option>
                         @endforeach
@@ -203,7 +203,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
-                    <select name="unit" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                    <select name="unit" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
                         @foreach ($units as $unit)
                             <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
                         @endforeach
@@ -438,18 +438,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
 
-            {{-- Bottom Row: Condition Segmented Toggle + Subtotal + Remove --}}
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
-                <div class="flex items-center gap-1.5">
+            {{-- Bottom Row: Flexible Quality Percentage (Presets + Custom %) + Subtotal + Remove --}}
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-200/70">
+                <div class="flex flex-wrap items-center gap-1.5">
                     <input type="hidden" name="items[${idx}][quality_multiplier]" data-cond-input value="1.00">
-                    <button type="button" data-cond-btn="1.00"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer">
-                        &#10003; Bersih &amp; Terpilah (100%)
+                    <span class="text-[11px] font-semibold text-slate-500 mr-1">Kualitas:</span>
+                    <button type="button" data-cond-btn="100"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer">
+                        100% Bersih
                     </button>
-                    <button type="button" data-cond-btn="0.75"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer">
-                        Tercampur / Basah (75%)
+                    <button type="button" data-cond-btn="75"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                        75% Cukup
                     </button>
+                    <button type="button" data-cond-btn="50"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                        50% Kotor
+                    </button>
+                    <button type="button" data-cond-btn="25"
+                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                        25% Rusak
+                    </button>
+                    <div class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-2 py-1 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                        <input type="number" data-cond-custom min="1" max="100" step="1" value="100"
+                            aria-label="Persentase kualitas custom"
+                            class="w-12 text-xs font-bold text-slate-900 text-right outline-none">
+                        <span class="text-xs font-bold text-slate-500 pl-0.5">%</span>
+                    </div>
                 </div>
 
                 <div class="flex items-center gap-3 ml-auto">
@@ -541,19 +556,46 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Condition segmented toggle
+        // Condition presets + custom percentage (1% - 100%)
         const condInput = row.querySelector('[data-cond-input]');
-        row.querySelectorAll('[data-cond-btn]').forEach((condBtn) => {
-            condBtn.addEventListener('click', () => {
-                condInput.value = condBtn.dataset.condBtn;
-                row.querySelectorAll('[data-cond-btn]').forEach((b) => {
-                    const active = b.dataset.condBtn === condInput.value;
+        const condCustomInput = row.querySelector('[data-cond-custom]');
+        const condButtons = row.querySelectorAll('[data-cond-btn]');
+
+        function setQualityPercent(percentValue) {
+            const clamped = Math.min(100, Math.max(1, Math.round(Number(percentValue) || 100)));
+            condInput.value = (clamped / 100).toFixed(2);
+            condCustomInput.value = clamped;
+
+            condButtons.forEach((b) => {
+                const active = Number(b.dataset.condBtn) === clamped;
+                b.className = active
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+            });
+
+            recalculateTotals();
+        }
+
+        condButtons.forEach((condBtn) => {
+            condBtn.addEventListener('click', () => setQualityPercent(condBtn.dataset.condBtn));
+        });
+
+        condCustomInput.addEventListener('input', () => {
+            const raw = Number(condCustomInput.value);
+            if (!Number.isNaN(raw) && raw >= 1 && raw <= 100) {
+                condInput.value = (raw / 100).toFixed(2);
+                condButtons.forEach((b) => {
+                    const active = Number(b.dataset.condBtn) === raw;
                     b.className = active
-                        ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer'
-                        : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                        ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 transition cursor-pointer'
+                        : 'px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-100 transition cursor-pointer';
                 });
                 recalculateTotals();
-            });
+            }
+        });
+
+        condCustomInput.addEventListener('blur', () => {
+            setQualityPercent(condCustomInput.value);
         });
 
         row.querySelector('[data-qty-input]').addEventListener('input', recalculateTotals);

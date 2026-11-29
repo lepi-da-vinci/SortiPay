@@ -26,7 +26,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
-                <select name="category" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                <select name="category" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->value }}" @selected(old('category') === $cat->value)>{{ $cat->label() }}</option>
                     @endforeach
@@ -34,7 +34,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan</label>
-                <select name="unit" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
+                <select name="unit" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-emerald-500 outline-none">
                     @foreach ($units as $unit)
                         <option value="{{ $unit->value }}" @selected(old('unit') === $unit->value)>{{ $unit->label() }}</option>
                     @endforeach

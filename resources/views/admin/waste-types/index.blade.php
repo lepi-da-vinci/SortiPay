@@ -26,7 +26,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
-                <select name="category" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <select name="category" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                     @foreach ($categories as $cat)
                         <option value="{{ $cat->value }}">{{ $cat->label() }}</option>
                     @endforeach
@@ -34,7 +34,7 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan</label>
-                <select name="unit" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <select name="unit" data-custom-select required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                     @foreach ($units as $unit)
                         <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
                     @endforeach
@@ -72,14 +72,14 @@
                     <input name="name" type="text" value="{{ $waste->name }}" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold">
                 </div>
                 <div class="sm:col-span-2">
-                    <select name="category" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                    <select name="category" data-custom-select data-cs-size="sm" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
                         @foreach ($categories as $cat)
                             <option value="{{ $cat->value }}" @selected($waste->category === $cat)>{{ $cat->label() }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="sm:col-span-1">
-                    <select name="unit" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                    <select name="unit" data-custom-select data-cs-size="sm" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
                         @foreach ($units as $unit)
                             <option value="{{ $unit->value }}" @selected($waste->unit === $unit)>{{ $unit->label() }}</option>
                         @endforeach

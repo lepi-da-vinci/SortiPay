@@ -311,4 +311,31 @@ class SortiPayFlowTest extends TestCase
             'is_active' => true,
         ]);
     }
+
+    public function test_officer_can_use_custom_quality_percentage_in_deposit(): void
+    {
+        $officer = User::factory()->officer()->create();
+        $customer = User::factory()->create(['role' => UserRole::User, 'points_balance' => 0]);
+
+        $waste = WasteType::query()->create([
+            'category' => WasteCategory::DaurUlang,
+            'name' => 'Kardus',
+            'unit' => WasteUnit::Kg,
+            'points_per_unit' => 200,
+            'is_recyclable' => true,
+            'is_active' => true,
+        ]);
+
+        // 2.0 kg * 200 pts * 60% (0.60) = 240 pts
+        $this->actingAs($officer)
+            ->post(route('officer.deposit.store'), [
+                'user_id' => $customer->id,
+                'items' => [
+                    ['waste_type_id' => $waste->id, 'quantity' => 2.0, 'quality_multiplier' => 0.60],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(240, $customer->fresh()->points_balance);
+    }
 }
