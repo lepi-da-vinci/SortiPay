@@ -57,6 +57,10 @@ class DepositService
                     throw new InvalidArgumentException('Kuantitas sampah harus lebih besar dari 0.');
                 }
 
+                if ($wasteType->unit === WasteUnit::Pcs && fmod($quantity, 1.0) !== 0.0) {
+                    throw new InvalidArgumentException("Jumlah untuk {$wasteType->name} (satuan pcs) harus berupa bilangan bulat.");
+                }
+
                 if ($multiplier <= 0 || $multiplier > 1.0) {
                     throw new InvalidArgumentException('Pengali kondisi sampah tidak valid.');
                 }

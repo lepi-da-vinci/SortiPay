@@ -1,4 +1,143 @@
+import Chart from 'chart.js/auto';
 import QRCode from 'qrcode';
+
+function initReportCharts() {
+    const root = document.getElementById('report-charts-root');
+    if (!root) return;
+
+    const raw = root.getAttribute('data-chart-payload');
+    if (!raw) return;
+
+    let payload;
+    try {
+        payload = JSON.parse(raw);
+    } catch {
+        return;
+    }
+
+    const weightCanvas = document.getElementById('chart-weight-line');
+    if (weightCanvas) {
+        new Chart(weightCanvas, {
+            type: 'line',
+            data: {
+                labels: payload.labels,
+                datasets: [{
+                    label: 'Berat Sampah (kg)',
+                    data: payload.weights,
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                    borderWidth: 2.5,
+                    tension: 0.35,
+                    fill: true,
+                    pointBackgroundColor: '#059669',
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } },
+                },
+            },
+        });
+    }
+
+    const pieCanvas = document.getElementById('chart-category-pie');
+    if (pieCanvas) {
+        const hasValues = (payload.categoryPoints || []).some((v) => v > 0);
+        new Chart(pieCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: hasValues ? payload.categoryLabels : ['Belum ada data'],
+                datasets: [{
+                    data: hasValues ? payload.categoryPoints : [1],
+                    backgroundColor: hasValues
+                        ? ['#65a30d', '#0284c7', '#059669', '#d97706']
+                        : ['#e2e8f0'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, padding: 14, font: { size: 11 } },
+                    },
+                },
+            },
+        });
+    }
+
+    const pointsCanvas = document.getElementById('chart-points-bar');
+    if (pointsCanvas) {
+        const buildPointsChart = (type) => new Chart(pointsCanvas, {
+            type,
+            data: {
+                labels: payload.labels,
+                datasets: [
+                    {
+                        label: 'Poin Masuk (Setoran)',
+                        data: payload.pointsIn,
+                        backgroundColor: type === 'bar' ? 'rgba(5, 150, 105, 0.85)' : 'rgba(5, 150, 105, 0.15)',
+                        borderColor: '#059669',
+                        borderWidth: 2,
+                        borderRadius: type === 'bar' ? 8 : 0,
+                        tension: 0.35,
+                        fill: type === 'line',
+                    },
+                    {
+                        label: 'Poin Ditukar (Hadiah)',
+                        data: payload.pointsOut,
+                        backgroundColor: type === 'bar' ? 'rgba(217, 119, 6, 0.85)' : 'rgba(217, 119, 6, 0.15)',
+                        borderColor: '#d97706',
+                        borderWidth: 2,
+                        borderRadius: type === 'bar' ? 8 : 0,
+                        tension: 0.35,
+                        fill: type === 'line',
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { usePointStyle: true, font: { size: 12 } } },
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                    x: { grid: { display: false } },
+                },
+            },
+        });
+
+        let pointsChart = buildPointsChart('bar');
+
+        document.querySelectorAll('[data-toggle-points-chart]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-toggle-points-chart') === 'line' ? 'line' : 'bar';
+                pointsChart.destroy();
+                pointsChart = buildPointsChart(mode);
+
+                document.querySelectorAll('[data-toggle-points-chart]').forEach((b) => {
+                    const active = b.getAttribute('data-toggle-points-chart') === mode;
+                    b.className = active
+                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer transition'
+                        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white cursor-pointer transition';
+                });
+            });
+        });
+    }
+}
 
 function initCustomSelects() {
     const closeAll = (exceptMenu = null) => {
@@ -102,6 +241,7 @@ function initCustomSelects() {
 
 document.addEventListener('DOMContentLoaded', () => {
     initCustomSelects();
+    initReportCharts();
 
     // Render crisp SVG QR codes for any element with data-qr-value
     document.querySelectorAll('[data-qr-value]').forEach(async (el) => {

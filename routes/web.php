@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RewardController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WasteTypeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Customer\PortalController;
+use App\Http\Controllers\Officer\CustomerController as OfficerCustomerController;
 use App\Http\Controllers\Officer\DepositController;
 use App\Http\Controllers\Officer\RedemptionVerificationController;
 use App\Http\Controllers\Officer\WasteTypeController as OfficerWasteTypeController;
@@ -52,7 +54,10 @@ Route::middleware(['auth', 'role:USER'])->group(function (): void {
 // Officer (Petugas Posko) & Admin Operations
 Route::middleware(['auth', 'role:OFFICER,ADMIN'])->prefix('officer')->name('officer.')->group(function (): void {
     Route::get('/deposit', [DepositController::class, 'index'])->name('deposit.index');
+    Route::get('/deposits', [DepositController::class, 'history'])->name('deposits.history');
     Route::get('/customers/search', [DepositController::class, 'searchCustomers'])->name('customers.search');
+    Route::get('/customers', [OfficerCustomerController::class, 'index'])->name('customers.index');
+    Route::post('/customers', [OfficerCustomerController::class, 'store'])->name('customers.store');
     Route::post('/deposit', [DepositController::class, 'store'])->name('deposit.store');
     Route::get('/deposit/{deposit}/receipt', [DepositController::class, 'receipt'])->name('deposit.receipt');
 
@@ -67,6 +72,8 @@ Route::middleware(['auth', 'role:OFFICER,ADMIN'])->prefix('officer')->name('offi
 // Admin Panel
 Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export-csv', [ReportController::class, 'exportCsv'])->name('reports.export-csv');
 
     Route::get('/waste-types', [WasteTypeController::class, 'index'])->name('waste-types.index');
     Route::post('/waste-types', [WasteTypeController::class, 'store'])->name('waste-types.store');

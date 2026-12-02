@@ -240,10 +240,14 @@ class SortiPayFlowTest extends TestCase
         $this->actingAs($customer)->get(route('account.password.edit'))->assertOk();
 
         $this->actingAs($officer)->get(route('officer.deposit.index'))->assertOk();
+        $this->actingAs($officer)->get(route('officer.deposits.history'))->assertOk();
+        $this->actingAs($officer)->get(route('officer.customers.index'))->assertOk();
         $this->actingAs($officer)->get(route('officer.redemptions.index'))->assertOk();
         $this->actingAs($officer)->get(route('officer.waste-types.index'))->assertOk();
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.reports.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.reports.export-csv'))->assertOk();
         $this->actingAs($admin)->get(route('admin.waste-types.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.rewards.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();
@@ -337,5 +341,44 @@ class SortiPayFlowTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(240, $customer->fresh()->points_balance);
+    }
+
+    public function test_pcs_unit_rejects_fractional_quantity_and_officer_can_register_customer(): void
+    {
+        $officer = User::factory()->officer()->create();
+        $customer = User::factory()->create(['role' => UserRole::User]);
+
+        $bottle = WasteType::query()->create([
+            'category' => WasteCategory::Anorganik,
+            'name' => 'Botol Kaca Utuh',
+            'unit' => WasteUnit::Pcs,
+            'points_per_unit' => 50,
+            'is_recyclable' => true,
+            'is_active' => true,
+        ]);
+
+        // 1.5 pcs must be rejected
+        $this->actingAs($officer)
+            ->post(route('officer.deposit.store'), [
+                'user_id' => $customer->id,
+                'items' => [
+                    ['waste_type_id' => $bottle->id, 'quantity' => 1.5, 'quality_multiplier' => 1.00],
+                ],
+            ])
+            ->assertSessionHas('error');
+
+        // Officer quick-registers a walk-in customer
+        $this->actingAs($officer)
+            ->post(route('officer.customers.store'), [
+                'name' => 'Warga Posko',
+                'email' => 'warga@sortipay.id',
+                'phone' => '081988887777',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'warga@sortipay.id',
+            'role' => UserRole::User->value,
+        ]);
     }
 }

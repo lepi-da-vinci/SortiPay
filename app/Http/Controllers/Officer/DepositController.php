@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Officer;
 
+use App\Enums\RedemptionStatus;
 use App\Enums\UserRole;
 use App\Enums\WasteCategory;
 use App\Enums\WasteUnit;
 use App\Http\Controllers\Controller;
 use App\Models\DepositTransaction;
+use App\Models\Redemption;
 use App\Models\User;
 use App\Models\WasteType;
 use App\Services\DepositService;
@@ -51,6 +53,20 @@ class DepositController extends Controller
             'points_per_unit' => $w->points_per_unit,
         ])->values()->all();
 
+        $todayDeposits = DepositTransaction::query()
+            ->whereDate('created_at', today())
+            ->get(['total_weight_kg', 'total_points']);
+
+        $todayStats = [
+            'deposits_count' => $todayDeposits->count(),
+            'total_weight_kg' => round((float) $todayDeposits->sum('total_weight_kg'), 2),
+            'total_points' => (int) $todayDeposits->sum('total_points'),
+            'completed_redemptions' => Redemption::query()
+                ->where('status', RedemptionStatus::Completed)
+                ->whereDate('verified_at', today())
+                ->count(),
+        ];
+
         return view('officer.deposit.index', [
             'wasteTypes' => $wasteTypes,
             'wasteTypesJson' => $wasteTypesJson,
@@ -58,6 +74,34 @@ class DepositController extends Controller
             'units' => WasteUnit::cases(),
             'customers' => $customers,
             'recentDeposits' => $recentDeposits,
+            'todayStats' => $todayStats,
+        ]);
+    }
+
+    public function history(Request $request): View
+    {
+        $search = trim((string) $request->query('q', ''));
+        $date = trim((string) $request->query('date', ''));
+
+        $deposits = DepositTransaction::query()
+            ->with(['user:id,name,member_code', 'officer:id,name'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($sub) use ($search): void {
+                    $sub->where('receipt_number', 'like', "%{$search}%")
+                        ->orWhereHas('user', function ($u) use ($search): void {
+                            $u->where('name', 'like', "%{$search}%")
+                                ->orWhere('member_code', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($date !== '', fn ($query) => $query->whereDate('created_at', $date))
+            ->latest()
+            ->paginate(15);
+
+        return view('officer.deposit.history', [
+            'deposits' => $deposits,
+            'search' => $search,
+            'date' => $date,
         ]);
     }
 

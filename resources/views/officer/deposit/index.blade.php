@@ -20,6 +20,26 @@
         </div>
     </div>
 
+    {{-- Ringkasan Shift Hari Ini --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <p class="text-[11px] font-semibold text-slate-500">Setoran Hari Ini</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $todayStats['deposits_count'] }} <span class="text-xs font-semibold text-slate-500">transaksi</span></p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <p class="text-[11px] font-semibold text-slate-500">Sampah Masuk Hari Ini</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-0.5">{{ number_format($todayStats['total_weight_kg'], 2) }} <span class="text-xs font-semibold text-slate-500">kg</span></p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <p class="text-[11px] font-semibold text-slate-500">Poin Diterbitkan Hari Ini</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-0.5">+{{ number_format($todayStats['total_points']) }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <p class="text-[11px] font-semibold text-slate-500">Klaim Diserahkan Hari Ini</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $todayStats['completed_redemptions'] }} <span class="text-xs font-semibold text-slate-500">tiket</span></p>
+        </div>
+    </div>
+
     <form id="pos-form" method="POST" action="{{ route('officer.deposit.store') }}" class="grid lg:grid-cols-3 gap-6 items-start">
         @csrf
 
@@ -433,7 +453,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 {{-- Quantity Input --}}
                 <div class="w-full sm:w-32">
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jumlah (<span data-unit-label>${defaultWaste.unit}</span>)</label>
-                    <input name="items[${idx}][quantity]" data-qty-input type="number" step="0.01" min="0.01" value="1.00" required
+                    <input name="items[${idx}][quantity]" data-qty-input type="number"
+                        step="${defaultWaste.unit === 'pcs' ? '1' : '0.01'}"
+                        min="${defaultWaste.unit === 'pcs' ? '1' : '0.01'}"
+                        value="${defaultWaste.unit === 'pcs' ? '1' : '1.00'}"
+                        required
                         class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
                 </div>
             </div>
@@ -523,6 +547,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     selectedBadge.textContent = chosen.category;
                     selectedNameEl.textContent = chosen.name;
                     selectedRateEl.textContent = `${Number(chosen.points_per_unit).toLocaleString('id-ID')} pts/${chosen.unit}`;
+
+                    // Sesuaikan input angka: pcs = bilangan bulat (step 1), kg/liter = desimal (step 0.01)
+                    const qtyEl = row.querySelector('[data-qty-input]');
+                    if (chosen.unit === 'pcs') {
+                        qtyEl.step = '1';
+                        qtyEl.min = '1';
+                        qtyEl.value = String(Math.max(1, Math.round(parseFloat(qtyEl.value) || 1)));
+                    } else {
+                        qtyEl.step = '0.01';
+                        qtyEl.min = '0.01';
+                    }
+
                     panel.classList.add('hidden');
                     recalculateTotals();
                 });
@@ -598,7 +634,15 @@ document.addEventListener('DOMContentLoaded', () => {
             setQualityPercent(condCustomInput.value);
         });
 
-        row.querySelector('[data-qty-input]').addEventListener('input', recalculateTotals);
+        const qtyInputEl = row.querySelector('[data-qty-input]');
+        qtyInputEl.addEventListener('input', recalculateTotals);
+        qtyInputEl.addEventListener('blur', () => {
+            const currentWaste = wasteTypes.find((w) => String(w.id) === String(hiddenWasteInput.value));
+            if (currentWaste && currentWaste.unit === 'pcs') {
+                qtyInputEl.value = String(Math.max(1, Math.round(parseFloat(qtyInputEl.value) || 1)));
+                recalculateTotals();
+            }
+        });
         row.querySelector('[data-remove-row]').addEventListener('click', () => {
             if (itemsContainer.querySelectorAll('[data-item-row]').length > 1) {
                 row.remove();
