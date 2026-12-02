@@ -3,7 +3,8 @@ import QRCode from 'qrcode';
 
 function initReportCharts() {
     const root = document.getElementById('report-charts-root');
-    if (!root) return;
+    const canvas = document.getElementById('report-main-chart');
+    if (!root || !canvas) return;
 
     const raw = root.getAttribute('data-chart-payload');
     if (!raw) return;
@@ -15,128 +16,137 @@ function initReportCharts() {
         return;
     }
 
-    const weightCanvas = document.getElementById('chart-weight-line');
-    if (weightCanvas) {
-        new Chart(weightCanvas, {
-            type: 'line',
-            data: {
-                labels: payload.labels,
-                datasets: [{
-                    label: 'Berat Sampah (kg)',
-                    data: payload.weights,
-                    borderColor: '#059669',
-                    backgroundColor: 'rgba(5, 150, 105, 0.14)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: true,
-                    pointBackgroundColor: '#059669',
-                    pointRadius: 4,
-                    pointHoverRadius: 6,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                },
-                scales: {
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-                    x: { grid: { display: false } },
-                },
-            },
-        });
-    }
+    const titleEl = document.getElementById('active-chart-title');
+    const subtitleEl = document.getElementById('active-chart-subtitle');
+    const unitDesc = payload.granularity === 'Harian' ? 'per hari dalam bulan terpilih' : 'per bulan sepanjang tahun';
 
-    const pieCanvas = document.getElementById('chart-category-pie');
-    if (pieCanvas) {
-        const hasValues = (payload.categoryPoints || []).some((v) => v > 0);
-        new Chart(pieCanvas, {
-            type: 'doughnut',
-            data: {
-                labels: hasValues ? payload.categoryLabels : ['Belum ada data'],
-                datasets: [{
-                    data: hasValues ? payload.categoryPoints : [1],
-                    backgroundColor: hasValues
-                        ? ['#65a30d', '#0284c7', '#059669', '#d97706']
-                        : ['#e2e8f0'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff',
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '62%',
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { usePointStyle: true, padding: 14, font: { size: 11 } },
-                    },
-                },
-            },
-        });
-    }
+    let activeChart = null;
 
-    const pointsCanvas = document.getElementById('chart-points-bar');
-    if (pointsCanvas) {
-        const buildPointsChart = (type) => new Chart(pointsCanvas, {
-            type,
-            data: {
-                labels: payload.labels,
-                datasets: [
-                    {
-                        label: 'Poin Masuk (Setoran)',
-                        data: payload.pointsIn,
-                        backgroundColor: type === 'bar' ? 'rgba(5, 150, 105, 0.85)' : 'rgba(5, 150, 105, 0.15)',
+    const renderChart = (mode) => {
+        if (activeChart) {
+            activeChart.destroy();
+        }
+
+        if (mode === 'line') {
+            if (titleEl) titleEl.textContent = `Grafik Garis — Tren Berat Sampah (${payload.periodLabel})`;
+            if (subtitleEl) subtitleEl.textContent = `Total berat sampah masuk (kg) ${unitDesc}.`;
+
+            activeChart = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: payload.labels,
+                    datasets: [{
+                        label: 'Berat Sampah (kg)',
+                        data: payload.weights,
                         borderColor: '#059669',
-                        borderWidth: 2,
-                        borderRadius: type === 'bar' ? 8 : 0,
+                        backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                        borderWidth: 2.5,
                         tension: 0.35,
-                        fill: type === 'line',
+                        fill: true,
+                        pointBackgroundColor: '#059669',
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top', labels: { usePointStyle: true } },
                     },
-                    {
-                        label: 'Poin Ditukar (Hadiah)',
-                        data: payload.pointsOut,
-                        backgroundColor: type === 'bar' ? 'rgba(217, 119, 6, 0.85)' : 'rgba(217, 119, 6, 0.15)',
-                        borderColor: '#d97706',
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } },
+                    },
+                },
+            });
+        } else if (mode === 'bar') {
+            if (titleEl) titleEl.textContent = `Grafik Balok — Poin Masuk vs Poin Ditukar (${payload.periodLabel})`;
+            if (subtitleEl) subtitleEl.textContent = `Perbandingan poin kredit setoran sampah dan debit penukaran barang ${unitDesc}.`;
+
+            activeChart = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: payload.labels,
+                    datasets: [
+                        {
+                            label: 'Poin Masuk (Setoran)',
+                            data: payload.pointsIn,
+                            backgroundColor: 'rgba(5, 150, 105, 0.85)',
+                            borderColor: '#059669',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                        },
+                        {
+                            label: 'Poin Ditukar (Hadiah)',
+                            data: payload.pointsOut,
+                            backgroundColor: 'rgba(217, 119, 6, 0.85)',
+                            borderColor: '#d97706',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, font: { size: 12 } } },
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } },
+                    },
+                },
+            });
+        } else {
+            if (titleEl) titleEl.textContent = `Grafik Lingkaran — Komposisi Kategori Sampah (${payload.periodLabel})`;
+            if (subtitleEl) subtitleEl.textContent = `Distribusi poin berdasarkan kategori sampah pada ${payload.periodLabel}.`;
+
+            const hasValues = (payload.categoryPoints || []).some((v) => v > 0);
+            activeChart = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: hasValues ? payload.categoryLabels : ['Belum ada data'],
+                    datasets: [{
+                        data: hasValues ? payload.categoryPoints : [1],
+                        backgroundColor: hasValues
+                            ? ['#65a30d', '#0284c7', '#059669', '#d97706']
+                            : ['#e2e8f0'],
                         borderWidth: 2,
-                        borderRadius: type === 'bar' ? 8 : 0,
-                        tension: 0.35,
-                        fill: type === 'line',
+                        borderColor: '#ffffff',
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 16, font: { size: 12 } },
+                        },
                     },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'top', labels: { usePointStyle: true, font: { size: 12 } } },
                 },
-                scales: {
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-                    x: { grid: { display: false } },
-                },
-            },
-        });
+            });
+        }
+    };
 
-        let pointsChart = buildPointsChart('bar');
+    renderChart('line');
 
-        document.querySelectorAll('[data-toggle-points-chart]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const mode = btn.getAttribute('data-toggle-points-chart') === 'line' ? 'line' : 'bar';
-                pointsChart.destroy();
-                pointsChart = buildPointsChart(mode);
+    document.querySelectorAll('[data-select-chart]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-select-chart') || 'line';
+            renderChart(mode);
 
-                document.querySelectorAll('[data-toggle-points-chart]').forEach((b) => {
-                    const active = b.getAttribute('data-toggle-points-chart') === mode;
-                    b.className = active
-                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer transition'
-                        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white cursor-pointer transition';
-                });
+            document.querySelectorAll('[data-select-chart]').forEach((b) => {
+                const active = b.getAttribute('data-select-chart') === mode;
+                b.className = active
+                    ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-2xs cursor-pointer transition'
+                    : 'px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white cursor-pointer transition';
             });
         });
-    }
+    });
 }
 
 function initCustomSelects() {

@@ -247,7 +247,9 @@ class SortiPayFlowTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
         $this->actingAs($admin)->get(route('admin.reports.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.reports.index', ['year' => now()->year, 'month' => now()->month]))->assertOk();
         $this->actingAs($admin)->get(route('admin.reports.export-csv'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.reports.export-csv', ['year' => now()->year, 'month' => now()->month]))->assertOk();
         $this->actingAs($admin)->get(route('admin.waste-types.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.rewards.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.users.index'))->assertOk();

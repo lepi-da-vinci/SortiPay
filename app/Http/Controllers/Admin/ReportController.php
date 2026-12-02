@@ -51,14 +51,21 @@ class ReportController extends Controller
             ->sortDesc()
             ->values();
 
-        $monthlyRows = $this->buildMonthlyBreakdown($year);
+        $isDaily = $monthFilter !== null;
+        $breakdownRows = $isDaily
+            ? $this->buildDailyBreakdown($year, $monthFilter)
+            : $this->buildMonthlyBreakdown($year);
 
-        $periodStart = $monthFilter
+        $periodStart = $isDaily
             ? Carbon::create($year, $monthFilter, 1)->startOfMonth()
             : Carbon::create($year, 1, 1)->startOfYear();
-        $periodEnd = $monthFilter
+        $periodEnd = $isDaily
             ? Carbon::create($year, $monthFilter, 1)->endOfMonth()
             : Carbon::create($year, 12, 31)->endOfYear();
+
+        $periodLabel = $isDaily
+            ? self::MONTH_NAMES[$monthFilter].' '.$year
+            : 'Tahun '.$year;
 
         $periodDeposits = DepositTransaction::query()
             ->with('user:id,name,member_code')
@@ -108,10 +115,12 @@ class ReportController extends Controller
             ->values();
 
         $chartPayload = [
-            'labels' => $monthlyRows->pluck('short_label')->all(),
-            'weights' => $monthlyRows->pluck('total_weight_kg')->all(),
-            'pointsIn' => $monthlyRows->pluck('points_in')->all(),
-            'pointsOut' => $monthlyRows->pluck('points_out')->all(),
+            'periodLabel' => $periodLabel,
+            'granularity' => $isDaily ? 'Harian' : 'Bulanan',
+            'labels' => $breakdownRows->pluck('short_label')->all(),
+            'weights' => $breakdownRows->pluck('total_weight_kg')->all(),
+            'pointsIn' => $breakdownRows->pluck('points_in')->all(),
+            'pointsOut' => $breakdownRows->pluck('points_out')->all(),
             'categoryLabels' => $categoryChart->pluck('label')->all(),
             'categoryPoints' => $categoryChart->pluck('points')->all(),
         ];
@@ -119,9 +128,11 @@ class ReportController extends Controller
         return view('admin.reports.index', [
             'year' => $year,
             'monthFilter' => $monthFilter,
+            'isDaily' => $isDaily,
+            'periodLabel' => $periodLabel,
             'months' => self::MONTH_NAMES,
             'availableYears' => $availableYears,
-            'monthlyRows' => $monthlyRows,
+            'breakdownRows' => $breakdownRows,
             'categoryChart' => $categoryChart,
             'topCustomers' => $topCustomers,
             'chartPayload' => $chartPayload,
@@ -138,22 +149,33 @@ class ReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $year = (int) $request->query('year', now()->year);
-        $rows = $this->buildMonthlyBreakdown($year);
+        $selectedMonth = $request->query('month');
+        $monthFilter = is_numeric($selectedMonth) && (int) $selectedMonth >= 1 && (int) $selectedMonth <= 12
+            ? (int) $selectedMonth
+            : null;
 
-        return response()->streamDownload(function () use ($rows, $year): void {
+        $isDaily = $monthFilter !== null;
+        $rows = $isDaily
+            ? $this->buildDailyBreakdown($year, $monthFilter)
+            : $this->buildMonthlyBreakdown($year);
+
+        $fileName = $isDaily
+            ? sprintf('laporan-harian-sortipay-%d-%02d.csv', $year, $monthFilter)
+            : sprintf('laporan-bulanan-sortipay-%d.csv', $year);
+
+        return response()->streamDownload(function () use ($rows, $year, $isDaily): void {
             $handle = fopen('php://output', 'w');
             if ($handle === false) {
                 return;
             }
 
-            // UTF-8 BOM agar Excel langsung terbaca rapi
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Tahun', 'Bulan', 'Jumlah Setoran', 'Total Berat (kg)', 'Poin Masuk', 'Jumlah Penukaran', 'Poin Ditukar']);
+            fputcsv($handle, ['Tahun', $isDaily ? 'Tanggal' : 'Bulan', 'Jumlah Setoran', 'Total Berat (kg)', 'Poin Masuk', 'Jumlah Penukaran', 'Poin Ditukar']);
 
             foreach ($rows as $row) {
                 fputcsv($handle, [
                     $year,
-                    $row['month_name'],
+                    $row['label'],
                     $row['deposits_count'],
                     number_format($row['total_weight_kg'], 2, '.', ''),
                     $row['points_in'],
@@ -163,13 +185,13 @@ class ReportController extends Controller
             }
 
             fclose($handle);
-        }, "laporan-bulanan-sortipay-{$year}.csv", [
+        }, $fileName, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 
     /**
-     * @return Collection<int, array{month: int, month_name: string, short_label: string, deposits_count: int, total_weight_kg: float, points_in: int, redemptions_count: int, points_out: int}>
+     * @return Collection<int, array{key: int, label: string, short_label: string, deposits_count: int, total_weight_kg: float, points_in: int, redemptions_count: int, points_out: int}>
      */
     private function buildMonthlyBreakdown(int $year): Collection
     {
@@ -193,9 +215,48 @@ class ReportController extends Controller
             $redGroup = $redemptionsByMonth->get($monthNum, collect());
 
             return [
-                'month' => $monthNum,
-                'month_name' => $monthName,
+                'key' => $monthNum,
+                'label' => $monthName,
                 'short_label' => substr($monthName, 0, 3),
+                'deposits_count' => $depGroup->count(),
+                'total_weight_kg' => round((float) $depGroup->sum('total_weight_kg'), 2),
+                'points_in' => (int) $depGroup->sum('total_points'),
+                'redemptions_count' => $redGroup->count(),
+                'points_out' => (int) $redGroup->sum('total_points_spent'),
+            ];
+        })->values();
+    }
+
+    /**
+     * @return Collection<int, array{key: int, label: string, short_label: string, deposits_count: int, total_weight_kg: float, points_in: int, redemptions_count: int, points_out: int}>
+     */
+    private function buildDailyBreakdown(int $year, int $month): Collection
+    {
+        $start = Carbon::create($year, $month, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        $daysInMonth = $start->daysInMonth;
+        $shortMonth = substr(self::MONTH_NAMES[$month], 0, 3);
+
+        $deposits = DepositTransaction::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->get(['created_at', 'total_weight_kg', 'total_points']);
+
+        $redemptions = Redemption::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->whereIn('status', [RedemptionStatus::Pending, RedemptionStatus::Completed])
+            ->get(['created_at', 'total_points_spent']);
+
+        $depositsByDay = $deposits->groupBy(fn (DepositTransaction $d): int => (int) $d->created_at->day);
+        $redemptionsByDay = $redemptions->groupBy(fn (Redemption $r): int => (int) $r->created_at->day);
+
+        return collect(range(1, $daysInMonth))->map(function (int $day) use ($depositsByDay, $redemptionsByDay, $shortMonth): array {
+            $depGroup = $depositsByDay->get($day, collect());
+            $redGroup = $redemptionsByDay->get($day, collect());
+
+            return [
+                'key' => $day,
+                'label' => "{$day} {$shortMonth}",
+                'short_label' => (string) $day,
                 'deposits_count' => $depGroup->count(),
                 'total_weight_kg' => round((float) $depGroup->sum('total_weight_kg'), 2),
                 'points_in' => (int) $depGroup->sum('total_points'),
